@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model ParkingSession {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lpn          String
+  startTime    DateTime @map("start_time")
+  endTime      DateTime @map("end_time")
+  locationName String   @map("location_name")
+
+  isValid   Boolean? @map("is_valid")
+  checkedAt DateTime? @map("checked_at")
+
+  @@index([lpn])
+  @@index([startTime])
+  @@index([endTime])
+  @@map("parking_session")
+}
+
+model ParkingValidation {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lpn          String
+  startTime    DateTime @map("start_time")
+  endTime      DateTime @map("end_time")
+  locationName String   @map("location_name")
+
+  @@index([lpn])
+  @@index([startTime])
+  @@index([endTime])
+  @@map("parking_validation")
+}
