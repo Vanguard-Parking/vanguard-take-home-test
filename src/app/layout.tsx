@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Vanguard Take-Home Test",
-  description: "Take-home assessment for junior full-stack engineering candidates",
+  description: "Take-home assessment for senior full-stack engineering candidates",
 };
 
 export default function RootLayout({

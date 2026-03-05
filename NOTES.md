@@ -1,22 +1,22 @@
 # Submission Notes
 
-Please write your answers in **separate markdown files** for each step:
+Please submit the implementation plus your write-ups in:
 
-- `STEP1.md` for Sessions & Validations
-- `STEP2.md` for Workflows
+1. `STEP1.md`
+2. `STEP2.md`
 
-For each step, include:
+For both steps, include:
 
-1. Problems you found
-2. What you fixed (and why)
-3. Trade-offs you considered
-4. What you would do with more time
+1. Problems found
+2. What you changed and why
+3. Trade-offs considered
+4. Testing strategy
+5. What you would do next with more time
 
-You do **not** have to solve every problem, but please think through most of them.
+Also include in your PR or submission notes:
 
-There is **no single right answer** for Step 2. We care about your reasoning
-and trade-offs as much as the implementation.
+1. How to run your tests
+2. What is intentionally out of scope
+3. Any assumptions you made
 
-Focus on **Step 1** before moving to **Step 2**.
-
-When you are finished, send the repo to your interviewer.
+When finished, send the repo to your interviewer.

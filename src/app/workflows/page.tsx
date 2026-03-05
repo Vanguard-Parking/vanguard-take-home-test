@@ -18,7 +18,8 @@ export default function WorkflowsPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">Workflows</h1>
         <p className="text-gray-600 mt-2">
-          This page should reflect your chosen background processing approach.
+          This page should reflect durable background processing with visible
+          progress and failure states.
         </p>
       </div>
 
@@ -28,15 +29,15 @@ export default function WorkflowsPage() {
         </CardHeader>
         <CardContent className="space-y-4 text-gray-600">
           <p>
-            Choose an approach for processing validation checks in the background.
-            There is no single right answer here—focus on making your reasoning clear.
+            Choose a background processing approach and implement it in a way that
+            would be supportable in production.
           </p>
           <ul className="list-disc list-inside space-y-2 text-sm">
             <li>Process jobs automatically in the background.</li>
-            <li>Add a second job that runs after the first job finishes.</li>
-            <li>The second job should be called DMV check and return the owner's name and address (exact data structure is undefined).</li>
-            <li>Show the jobs that ran and their results on this page.</li>
-            <li>Introduce a random error in the job execution and decide how you want to handle it.</li>
+            <li>Run a second DMV check stage after the first stage succeeds.</li>
+            <li>Persist job state and show results on this page.</li>
+            <li>Introduce random failures and implement retry/backoff handling.</li>
+            <li>Prevent duplicate processing with idempotent job creation.</li>
           </ul>
         </CardContent>
       </Card>

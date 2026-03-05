@@ -11,8 +11,8 @@ export default function Home() {
           Vanguard Take-Home Test
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          This app simulates parking session operations. Your interviewer will guide you
-          to the right step.
+          This app simulates production parking operations. Build for correctness,
+          reliability, and clear trade-off reasoning.
         </p>
       </div>
 
@@ -34,13 +34,13 @@ export default function Home() {
               <div className="text-sm text-gray-600">
                 <p className="font-medium mb-2">The Problem:</p>
                 <p className="text-gray-500 mb-3">
-                  Users report the bulk validity check is slow and they often have to
-                  wait for results.
+                  Validation behavior is currently under-specified and bulk checks
+                  feel slow at higher volume.
                 </p>
                 <p className="font-medium mb-2">Your Task:</p>
                 <p className="text-gray-500">
-                  Implement the session validation check and investigate why bulk checks
-                  are slow.
+                  Implement robust validation logic (including edge cases), then
+                  improve bulk-check execution behavior.
                 </p>
               </div>
               <Link href="/sessions-validations">
@@ -71,12 +71,12 @@ export default function Home() {
                 <p className="font-medium mb-2">The Problem:</p>
                 <p className="text-gray-500 mb-3">
                   Validation checks are currently triggered manually. We want them to
-                  run in the background with visibility into job status.
+                  run in the background with retry behavior and clear status visibility.
                 </p>
                 <p className="font-medium mb-2">Your Task:</p>
                 <p className="text-gray-500">
-                  Pick a reasonable background processing approach, implement it, and
-                  surface job results on the Workflows page (including a random error case).
+                  Implement background workflow processing with chained DMV checks,
+                  idempotency, and failure handling.
                 </p>
               </div>
               <Link href="/workflows">
@@ -99,11 +99,11 @@ export default function Home() {
           </li>
           <li className="flex items-start gap-2">
             <span className="text-green-500 mt-1">•</span>
-            <span>You do not need to solve everything, but think through most of the issues.</span>
+            <span>Timebox the exercise to 4-6 hours and document trade-offs clearly.</span>
           </li>
           <li className="flex items-start gap-2">
             <span className="text-green-500 mt-1">•</span>
-            <span>Check the Network tab and server logs to see what is happening.</span>
+            <span>Write tests for edge cases and failure paths, not only happy paths.</span>
           </li>
         </ul>
       </div>
