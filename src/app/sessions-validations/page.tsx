@@ -72,6 +72,7 @@ export default function SessionsValidationsPage() {
   const [checkingIds, setCheckingIds] = useState<Set<string>>(new Set());
   const [isBulkChecking, setIsBulkChecking] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [checkError, setCheckError] = useState<string | null>(null);
 
   const fetchSessions = async () => {
     setIsLoadingSessions(true);
@@ -141,6 +142,7 @@ export default function SessionsValidationsPage() {
     options?: { refresh?: boolean },
   ) => {
     setCheckingIds((prev) => new Set(prev).add(id));
+    console.log("Checking session with ID:", id);
     try {
       const response = await fetch(`/api/parking-sessions/${id}/check`, {
         method: "POST",
@@ -148,10 +150,12 @@ export default function SessionsValidationsPage() {
 
       if (!response.ok) {
         const result = await response.json();
-        console.error("Check failed:", result);
+        const message = result?.error?.message ?? "Unable to enqueue check";
+        setCheckError(message);
         return;
       }
 
+      setCheckError(null);
       if (options?.refresh !== false) {
         await fetchSessions();
       }
@@ -212,6 +216,9 @@ export default function SessionsValidationsPage() {
         </p>
         {locationName && (
           <p className="text-sm text-gray-500">Location: {locationName}</p>
+        )}
+        {checkError && (
+          <p className="text-sm text-red-600">Check failed: {checkError}</p>
         )}
       </div>
 

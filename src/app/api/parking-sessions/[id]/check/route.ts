@@ -1,23 +1,21 @@
-import { NextResponse } from "next/server";
-import {
-  hasMatchingValidation,
-  hasNewerRelevantValidation,
-} from "@/app/api/parking-validations/services/validation.service";
-import {
-  fetchSessionById,
-  updateSessionValidation,
-} from "@/app/api/parking-sessions/services/session.service";
+import { NextRequest, NextResponse } from "next/server";
+import { hasNewerRelevantValidation } from "@/app/api/parking-validations/services/validation.service";
+import { scheduleValidationWorkflowJob } from "@/app/api/parking-validations/services/workflow.service";
+import { fetchSessionById } from "@/app/api/parking-sessions/services/session.service";
 import { ParkingSession } from "@prisma/client";
 import { ApiError, isApiError } from "@/app/api/_utils/errors";
 import { jsonError } from "@/app/api/_utils/response";
 
-type CheckRequestParams = {
+export type CheckRequestParams = {
   id: string;
 };
 
-export async function POST({ params }: { params: CheckRequestParams }) {
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<CheckRequestParams> },
+) {
   try {
-    const { id } = params;
+    const { id } = await params;
     if (!id) {
       throw new ApiError("Missing session id", 400, "invalid_param", {
         param: "id",
@@ -30,8 +28,6 @@ export async function POST({ params }: { params: CheckRequestParams }) {
       return jsonError("Parking session not found", 404, "not_found");
     }
 
-    // Check if we can skip the validation check based on the last checked time
-    // and the presence of newer relevant validations
     const hasToBeComputed = session.checkedAt
       ? await hasNewerRelevantValidation(session, session.checkedAt)
       : true;
@@ -49,23 +45,15 @@ export async function POST({ params }: { params: CheckRequestParams }) {
       );
     }
 
-    // Perform the validation check
-    const isValid = await hasMatchingValidation(session);
+    const job = await scheduleValidationWorkflowJob(session.id);
 
-    const updatedSession = await updateSessionValidation(id, Boolean(isValid));
-
-    console.log(
-      "Validation check completed for session ID:",
-      id,
-      "isValid:",
-      isValid,
-    );
+    console.log("Scheduled validation workflow job", job.id, "for session", id);
 
     return NextResponse.json(
       {
-        session: updatedSession,
+        job,
       },
-      { status: 200 },
+      { status: 202 },
     );
   } catch (error) {
     console.error("Failed to check parking session:", error);

@@ -23,9 +23,7 @@ export function jsonError(
   details?: Record<string, unknown>,
 ) {
   const apiError =
-    typeof arg1 === "string"
-      ? new ApiError(arg1, status, code, details)
-      : arg1;
+    typeof arg1 === "string" ? new ApiError(arg1, status, code, details) : arg1;
 
   return NextResponse.json(
     {

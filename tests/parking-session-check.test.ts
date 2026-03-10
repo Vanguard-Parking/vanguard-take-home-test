@@ -1,7 +1,12 @@
 import { prisma } from "../src/lib/prisma";
-import { POST } from "../src/app/api/parking-sessions/[id]/check/route";
+import {
+  POST,
+  type CheckRequestParams,
+} from "../src/app/api/parking-sessions/[id]/check/route";
 import * as sessionService from "@/app/api/parking-sessions/services/session.service";
 import * as validationService from "@/app/api/parking-validations/services/validation.service";
+import * as workflowService from "@/app/api/parking-validations/services/workflow.service";
+import type { NextRequest } from "next/server";
 
 jest.mock("@/app/api/parking-sessions/services/session.service", () => {
   const actual = jest.requireActual(
@@ -34,6 +39,63 @@ jest.mock("next/server", () => ({
 }));
 
 const makeDate = (iso: string) => new Date(iso);
+const fakeRequest = {} as NextRequest;
+const makeRouteContext = (params: CheckRequestParams) => ({
+  params: Promise.resolve(params),
+});
+const callCheckSession = (params: CheckRequestParams) =>
+  POST(fakeRequest, makeRouteContext(params));
+
+const waitForWorkflowCompletion = async (jobId: string) => {
+  const timeoutMs = 5000;
+  const start = Date.now();
+
+  while (Date.now() - start < timeoutMs) {
+    const job = await workflowService.getValidationWorkflowJob(jobId);
+
+    if (job && job.status !== "pending" && job.status !== "running") {
+      return job;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  throw new Error("Validation workflow job did not complete in time");
+};
+
+const expectWorkflowUpdatedSession = async (
+  response: Awaited<ReturnType<typeof POST>>,
+  sessionId: string,
+  expectedResult: boolean,
+) => {
+  const body = await response.json();
+  expect(response.status).toBe(202);
+
+  const job = body.job;
+
+  const completedJob = await waitForWorkflowCompletion(job.id);
+  expect(completedJob?.status).toBe("succeeded");
+  expect(completedJob?.result).toBe(expectedResult);
+  if (expectedResult) {
+    expect(completedJob?.dmvStatus).toBe("succeeded");
+    expect(completedJob?.dmvResult).toBe(true);
+  } else {
+    expect(completedJob?.dmvStatus).toBeNull();
+    expect(completedJob?.dmvResult).toBeNull();
+  }
+
+  const updatedSession = await prisma.parkingSession.findUnique({
+    where: { id: sessionId },
+  });
+  expect(updatedSession?.isValid).toBe(expectedResult);
+  expect(updatedSession?.checkedAt).toBeTruthy();
+
+  return {
+    job,
+    completedJob,
+    updatedSession,
+  };
+};
 
 describe("POST /api/parking-sessions/:id/check", () => {
   const createdSessionIds: string[] = [];
@@ -65,6 +127,9 @@ describe("POST /api/parking-sessions/:id/check", () => {
       });
     }
     if (createdSessionIds.length > 0) {
+      await prisma.validationWorkflow.deleteMany({
+        where: { sessionId: { in: createdSessionIds } },
+      });
       await prisma.parkingSession.deleteMany({
         where: { id: { in: createdSessionIds } },
       });
@@ -96,12 +161,11 @@ describe("POST /api/parking-sessions/:id/check", () => {
     });
     createdValidationIds.push(validation.id);
 
-    const response = await POST({ params: { id: session.id } });
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.session.isValid).toBe(true);
-    expect(body.session.checkedAt).toBeTruthy();
+    await expectWorkflowUpdatedSession(
+      await callCheckSession({ id: session.id }),
+      session.id,
+      true,
+    );
   });
 
   it("marks session invalid when no overlapping validation exists", async () => {
@@ -125,16 +189,15 @@ describe("POST /api/parking-sessions/:id/check", () => {
     });
     createdValidationIds.push(validation.id);
 
-    const response = await POST({ params: { id: session.id } });
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.session.isValid).toBe(false);
-    expect(body.session.checkedAt).toBeTruthy();
+    await expectWorkflowUpdatedSession(
+      await callCheckSession({ id: session.id }),
+      session.id,
+      false,
+    );
   });
 
   it("returns 400 when session id is missing", async () => {
-    const response = await POST({ params: { id: "" } });
+    const response = await POST(fakeRequest, makeRouteContext({ id: "" }));
     const body = await response.json();
 
     expect(response.status).toBe(400);
@@ -149,7 +212,10 @@ describe("POST /api/parking-sessions/:id/check", () => {
       .spyOn(sessionService, "fetchSessionById")
       .mockRejectedValueOnce(new Error("boom"));
 
-    const response = await POST({ params: { id: "any-id" } });
+    const response = await POST(
+      fakeRequest,
+      makeRouteContext({ id: "any-id" }),
+    );
     const body = await response.json();
 
     expect(response.status).toBe(500);
@@ -182,11 +248,11 @@ describe("POST /api/parking-sessions/:id/check", () => {
     });
     createdValidationIds.push(validation.id);
 
-    const response = await POST({ params: { id: session.id } });
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.session.isValid).toBe(true);
+    await expectWorkflowUpdatedSession(
+      await callCheckSession({ id: session.id }),
+      session.id,
+      true,
+    );
   });
 
   it("ignores validations with mismatched lpn or location", async () => {
@@ -220,11 +286,11 @@ describe("POST /api/parking-sessions/:id/check", () => {
     });
     createdValidationIds.push(validation2.id);
 
-    const response = await POST({ params: { id: session.id } });
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.session.isValid).toBe(false);
+    await expectWorkflowUpdatedSession(
+      await callCheckSession({ id: session.id }),
+      session.id,
+      false,
+    );
   });
 
   it("recomputes when a newer relevant validation makes the session stale", async () => {
@@ -265,12 +331,13 @@ describe("POST /api/parking-sessions/:id/check", () => {
 
     fetchSpy.mockResolvedValueOnce(session);
 
-    const response = await POST({ params: { id: session.id } });
-    const body = await response.json();
+    const { updatedSession } = await expectWorkflowUpdatedSession(
+      await callCheckSession({ id: session.id }),
+      session.id,
+      true,
+    );
 
-    expect(response.status).toBe(200);
-    expect(body.session.isValid).toBe(true);
-    expect(new Date(body.session.checkedAt).getTime()).toBeGreaterThan(
+    expect(new Date(updatedSession?.checkedAt!).getTime()).toBeGreaterThan(
       initialCheckedAt.getTime(),
     );
     expect(hasMatchingValidationSpy).toHaveBeenCalledTimes(1);
@@ -309,12 +376,14 @@ describe("POST /api/parking-sessions/:id/check", () => {
         typeof validationService.hasMatchingValidation
       >;
 
-    const response = await POST({ params: { id: session.id } });
-    const body = await response.json();
+    const { updatedSession } = await expectWorkflowUpdatedSession(
+      await callCheckSession({ id: session.id }),
+      session.id,
+      true,
+    );
 
-    expect(response.status).toBe(200);
-    expect(body.session.isValid).toBe(true);
-    expect(body.session.checkedAt).toBeTruthy();
+    expect(updatedSession?.isValid).toBe(true);
+    expect(updatedSession?.checkedAt).toBeTruthy();
     expect(hasMatchingValidationSpy).toHaveBeenCalledTimes(1);
     expect(updateSpy).toHaveBeenCalledTimes(1);
   });

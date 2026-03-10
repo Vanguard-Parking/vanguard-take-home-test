@@ -75,10 +75,9 @@ describe("GET /api/parking-sessions", () => {
   });
 
   it("returns 500 when the service throws", async () => {
-    const fetchSpy =
-      sessionService.fetchAllSessions as jest.MockedFunction<
-        typeof sessionService.fetchAllSessions
-      >;
+    const fetchSpy = sessionService.fetchAllSessions as jest.MockedFunction<
+      typeof sessionService.fetchAllSessions
+    >;
     fetchSpy.mockRejectedValueOnce(new Error("db failed"));
 
     const response = await GET(makeRequest(""));

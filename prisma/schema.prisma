@@ -24,6 +24,7 @@ model ParkingSession {
   @@index([startTime])
   @@index([endTime])
   @@map("parking_session")
+  validationWorkflows ValidationWorkflow[]
 }
 
 model ParkingValidation {
@@ -40,4 +41,29 @@ model ParkingValidation {
   @@index([startTime])
   @@index([endTime])
   @@map("parking_validation")
+}
+
+model ValidationWorkflow {
+  id          String                   @id @default(uuid())
+  sessionId   String                   @map("session_id")
+  status      String                   @default("pending")
+  result      Boolean?                 @map("result")
+  error       String?                  @map("error")
+  progress    String?                  @map("progress")
+  dmvStatus   String?                  @map("dmv_status")
+  dmvResult   Boolean?                 @map("dmv_result")
+  dmvError    String?                  @map("dmv_error")
+  dmvProgress String?                  @map("dmv_progress")
+  dmvStartedAt DateTime?               @map("dmv_started_at")
+  dmvCompletedAt DateTime?             @map("dmv_completed_at")
+  startedAt   DateTime?                @map("started_at")
+  completedAt DateTime?                @map("completed_at")
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  updatedAt   DateTime                 @updatedAt @map("updated_at")
+
+  session ParkingSession? @relation(fields: [sessionId], references: [id])
+
+  @@unique([sessionId])
+  @@index([sessionId])
+  @@map("validation_workflow")
 }
