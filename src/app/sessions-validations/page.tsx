@@ -76,9 +76,13 @@ export default function SessionsValidationsPage() {
   const fetchSessions = async () => {
     setIsLoadingSessions(true);
     try {
-      const response = await fetch("/api/parking-sessions?limit=250");
+      const response = await fetch("/api/parking-sessions?limit=50&page=1");
       const data = await response.json();
-      setSessions(data);
+      if (Array.isArray(data)) {
+        setSessions(data);
+      } else {
+        setSessions(data.items ?? []);
+      }
     } catch (error) {
       console.error("Failed to fetch sessions:", error);
     } finally {
@@ -89,7 +93,7 @@ export default function SessionsValidationsPage() {
   const fetchValidations = async () => {
     setIsLoadingValidations(true);
     try {
-      const response = await fetch("/api/parking-validations?limit=250");
+      const response = await fetch("/api/parking-validations?limit=50&page=1");
       const data = await response.json();
       setValidations(data);
     } catch (error) {
@@ -107,7 +111,9 @@ export default function SessionsValidationsPage() {
   const filteredSessions = useMemo(() => {
     if (!searchTerm) return sessions;
     const term = searchTerm.toLowerCase();
-    return sessions.filter((session) => session.lpn.toLowerCase().includes(term));
+    return sessions.filter((session) =>
+      session.lpn.toLowerCase().includes(term),
+    );
   }, [sessions, searchTerm]);
 
   const handleSelectAll = (checked: boolean) => {
@@ -132,7 +138,7 @@ export default function SessionsValidationsPage() {
 
   const handleCheckSession = async (
     id: string,
-    options?: { refresh?: boolean }
+    options?: { refresh?: boolean },
   ) => {
     setCheckingIds((prev) => new Set(prev).add(id));
     try {
@@ -181,7 +187,8 @@ export default function SessionsValidationsPage() {
     filteredSessions.length > 0 &&
     filteredSessions.every((session) => selectedIds.has(session.id));
 
-  const locationName = sessions[0]?.locationName || validations[0]?.locationName || "";
+  const locationName =
+    sessions[0]?.locationName || validations[0]?.locationName || "";
 
   return (
     <main className="container mx-auto px-4 py-8 max-w-6xl">
@@ -261,7 +268,9 @@ export default function SessionsValidationsPage() {
                     <th className="pb-3 text-left">
                       <Checkbox
                         checked={allSelected}
-                        onChange={(event) => handleSelectAll(event.target.checked)}
+                        onChange={(event) =>
+                          handleSelectAll(event.target.checked)
+                        }
                       />
                     </th>
                     <th className="pb-3 text-left text-sm font-medium text-gray-500">
